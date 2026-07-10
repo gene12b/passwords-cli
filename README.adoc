@@ -1,0 +1,118 @@
+= passwords-cli
+
+This is just a cli wrapper around the passwords crate (https://github.com/magiclen/passwords) 
+because every other password generator crate is mindless random string generation without
+checks for commonality and guessability and doesn't have basic features like base64 encoding. 
+
+It is designed for Linux to be able to (by default) paste the generated password directly into the 
+clipboard without displaying your freshly generated password to the screen without the need
+for piping to clipboards or any other tools.
+
+This is a self-deamonizing process that will wait for a single paste signal (ctrl+v or ctrl+shift+v)
+to then exit. The reason why it becomes a daemon is to store the generated password in its clipboard,
+on Linux machines processes have their own clipboards which delete when the process exists. 
+Kind of annoying for a password cli tool. Thus this doesn't use `wl-copy` (Wayland)
+or `xclip` (X11). That way this is a safe one-time paste process so that it doesn't persist
+in the clipboard after being pasted once. If something else pastes, or the clipboard
+is overwritten, then password is rendered moot and needs to be regenerated.
+
+Note: This will only listen for 'ctrl+v' and 'ctrl+shift+v', this doesn't take into account 
+paste commands from other sources, like hitting 'p' in vim. When pasting, the clipboard
+is given 100 milliseconds to paste values before terminating. If this is not enough open
+an issue and I'll add the ability to input duration to whatever you so choose.
+
+It is still possible for a compromised machine with a keylogger to listen to changes
+to the clipboard with millisecond precision if it has access to the main clipboard. 
+X11 has no provisions to prevent arbitrary processes from accessing and reading
+the clipboard. Wayland does have security, but limits access to the clipboard to
+either in-focus foreground apps and processes run by a user that is either
+root or part of the `input` group. The self-terminating after paste feature of this app 
+can only work if the user is part of the `input` group. If you can paste multiple times,
+either live with it or run `pkill passwords-cli` to manually stop the process and clear
+the clipboard. 
+
+== Installation
+
+This is to allow the process to silently listen for ctrl+v and ctrl+shift+v in the background:
+
+`sudo usermod -aG input $USER`
+
+Install the binary:
+
+`cargo install passwords-cli`
+
+Note: For wayland users in order for the paste listening feature to work you absolutely need to restart your 
+machine. I tried logging out and then logging back in but it doesn't work, a full restart is unfortunately
+required. You'll know if it worked if you run `passwords-cli` and paste, the same-named process
+should self-terminate and no longer be running in top or task manager.
+
+== Usage
+
+`passwords-cli [num_chars: usize] [-e,-s, -h(--help), -V(--version)]`
+
+All fields are optional
+
+`passwords-cli` 
+
+Will create a UTF8 password that is by default 20 characters
+long and copy it to clipboard.
+
+`passwords-cli 32`
+
+Creates a UTF8 32 character long password and silently
+copies it into your clipboard.
+
+That's right, you're not going to see your password, it
+will be copied directly into your clipboard without
+showing your password on screen. It's an intentional annoying
+safety feature. If you want to echo your password onto the 
+terminal in a way that can be used to you enter:
+
+`passwords-cli 32 -e`
+
+to print your generated password to console. That
+way you can pipe it to other processes if you want.
+
+By default the password has numbers, lowercase letters,
+uppercase letters, symbols, spaces, and TODO_STRICT?
+
+`passwords-cli 32 -s`
+
+Will generate a 32 character long password and score it from 0-100 as
+defined by the `passwords` crate. 0 is the weakest password
+you can make, and 100 is the strongest.
+
+//`passwords-cli 32 --hash`
+//
+//Will generate a 32 character long password and its hash with 
+//the builtin `passwords` "crypto" feature. That uses the `hasher`
+//to gen salt and bcrypt your password.
+
+//You can combine `-s` and `--hash` to both summarize and
+//add hash to your generated passwords.
+
+//== Features
+//
+//TODO
+
+//Logging out and logging back in is not enough to start listening, you need to manually refresh
+//the `input` group in order for the daemon to be able to listen for keystrokes:
+//
+//`newgrp input`
+
+
+== TODO
+
+[ ] add custom hasher
+[ ] allow adding pepper alongside salt to hash
+[ ] serialize output as json with provided serde struct (need to rewrite default features so that include lib has small footprint)
+
+== Considerations
+
+[ ] check to see if this works on Windows and Macs. 
+
+== Compatibility
+
+Linux [x]
+Windows [?]
+Mac [?]
