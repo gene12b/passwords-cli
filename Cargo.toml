@@ -2,6 +2,11 @@
 name = "passwords-cli"
 version = "0.3.0"
 edition = "2024"
+license = "MIT"
+license-file = "LICENSE"
+description = "Linux cli password generation tool that echoes to clipboard with character-use options"
+readme = "README.adoc"
+repository = "https://github.com/gene12b/passwords-cli"
 
 [dependencies]
 arboard = { version = "3.6.1", features = ["wayland-data-control"] }
